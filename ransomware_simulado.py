@@ -28,9 +28,31 @@ SAMPLE_FILES = {
 }
 
 
+def validar_ambiente_local() -> None:
+    """Impede que diretórios ou arquivos do laboratório sejam links simbólicos."""
+    fixed_paths = [LAB_DIR, TEST_DIR, KEY_FILE, NOTE_FILE]
+
+    for filename in SAMPLE_FILES:
+        original = TEST_DIR / filename
+        encrypted = TEST_DIR / f"{filename}.enc"
+        original_path = Path(filename)
+        recovered = TEST_DIR / f"{original_path.stem}_recuperado{original_path.suffix}"
+        fixed_paths.extend((original, encrypted, recovered))
+
+    for path in fixed_paths:
+        if path.is_symlink():
+            raise RuntimeError(
+                f"Link simbólico detectado em {path}. "
+                "O laboratório foi interrompido para evitar acesso fora da pasta de teste."
+            )
+
+    LAB_DIR.mkdir(parents=True, exist_ok=True)
+    TEST_DIR.mkdir(parents=True, exist_ok=True)
+
+
 def preparar_arquivos_teste() -> None:
     """Cria apenas os arquivos fictícios previstos, sem sobrescrever existentes."""
-    TEST_DIR.mkdir(parents=True, exist_ok=True)
+    validar_ambiente_local()
 
     for filename, content in SAMPLE_FILES.items():
         path = TEST_DIR / filename
@@ -42,7 +64,7 @@ def preparar_arquivos_teste() -> None:
 
 def carregar_ou_criar_chave() -> bytes:
     """Carrega ou cria a chave local utilizada somente neste laboratório."""
-    LAB_DIR.mkdir(parents=True, exist_ok=True)
+    validar_ambiente_local()
 
     if KEY_FILE.exists():
         key = KEY_FILE.read_bytes()
@@ -58,9 +80,13 @@ def carregar_ou_criar_chave() -> bytes:
 
 
 def caminho_de_teste_seguro(path: Path) -> bool:
-    """Aceita somente arquivos diretamente dentro da pasta fixa de teste."""
+    """Aceita somente arquivos regulares diretamente na pasta fixa de teste."""
     try:
-        return path.resolve().parent == TEST_DIR.resolve()
+        return (
+            not path.is_symlink()
+            and not TEST_DIR.is_symlink()
+            and path.resolve().parent == TEST_DIR.resolve()
+        )
     except OSError:
         return False
 
@@ -101,6 +127,8 @@ def criptografar_arquivos() -> None:
 
 def descriptografar_arquivos() -> None:
     """Recupera cópias dos arquivos de teste sem sobrescrever os originais."""
+    validar_ambiente_local()
+
     if not KEY_FILE.is_file():
         print("Chave não encontrada. Execute primeiro a etapa de criptografia.")
         return
@@ -152,17 +180,20 @@ def main() -> None:
         )
         choice = input("Escolha uma opção: ").strip()
 
-        if choice == "1":
-            preparar_arquivos_teste()
-        elif choice == "2":
-            criptografar_arquivos()
-        elif choice == "3":
-            descriptografar_arquivos()
-        elif choice == "4":
-            print("Laboratório encerrado.")
-            break
-        else:
-            print("Opção inválida. Escolha de 1 a 4.")
+        try:
+            if choice == "1":
+                preparar_arquivos_teste()
+            elif choice == "2":
+                criptografar_arquivos()
+            elif choice == "3":
+                descriptografar_arquivos()
+            elif choice == "4":
+                print("Laboratório encerrado.")
+                break
+            else:
+                print("Opção inválida. Escolha de 1 a 4.")
+        except RuntimeError as error:
+            print(f"[BLOQUEADO] {error}")
 
 
 if __name__ == "__main__":
