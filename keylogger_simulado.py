@@ -17,9 +17,22 @@ LOG_FILE = EVIDENCE_DIR / "entradas_manuais.txt"
 EMAIL_FILE = OUTBOX_DIR / "relatorio_teclas.eml"
 
 
+def validar_ambiente_local() -> None:
+    """Cria as pastas previstas e recusa links simbólicos."""
+    for path in (LAB_DIR, EVIDENCE_DIR, OUTBOX_DIR, LOG_FILE, EMAIL_FILE):
+        if path.is_symlink():
+            raise RuntimeError(
+                f"Link simbólico detectado em {path}. "
+                "A operação foi bloqueada para manter os dados no laboratório."
+            )
+
+    EVIDENCE_DIR.mkdir(parents=True, exist_ok=True)
+    OUTBOX_DIR.mkdir(parents=True, exist_ok=True)
+
+
 def registrar_entradas_manuais() -> int:
     """Registra somente o texto de teste digitado voluntariamente no terminal."""
-    EVIDENCE_DIR.mkdir(parents=True, exist_ok=True)
+    validar_ambiente_local()
 
     print("\n=== KEYLOGGER SIMULADO | ENTRADA MANUAL ===")
     print("Digite somente frases fictícias. Não informe senhas ou dados pessoais.")
@@ -49,11 +62,12 @@ def registrar_entradas_manuais() -> int:
 
 def gerar_email_local_simulado() -> Path | None:
     """Gera um .eml local para demonstrar o formato, sem enviar a mensagem."""
+    validar_ambiente_local()
+
     if not LOG_FILE.is_file():
         print("Nenhum registro local foi encontrado.")
         return None
 
-    OUTBOX_DIR.mkdir(parents=True, exist_ok=True)
     recorded_text = LOG_FILE.read_text(encoding="utf-8")
 
     message = EmailMessage()
@@ -80,4 +94,7 @@ def main() -> None:
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except RuntimeError as error:
+        print(f"[BLOQUEADO] {error}")
