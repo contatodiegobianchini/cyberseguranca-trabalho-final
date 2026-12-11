@@ -1,0 +1,16 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.env
+
+# Artefatos locais do laboratório: não publicar chaves ou registros
+laboratorio/*.key
+laboratorio/AVISO_RESGATE_SIMULADO.txt
+laboratorio/arquivos_teste/*
+!laboratorio/arquivos_teste/.gitkeep
+laboratorio/evidencias/*
+!laboratorio/evidencias/.gitkeep
+laboratorio/caixa_de_saida_simulada/*
+!laboratorio/caixa_de_saida_simulada/.gitkeep
